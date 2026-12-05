@@ -2,8 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:media_kit/media_kit.dart';
-import 'package:media_kit_video/media_kit_video.dart';
+import 'package:video_player/video_player.dart';
 
 import '../models.dart';
 import '../widgets/channel_list.dart';
@@ -31,24 +30,10 @@ class PlayerScreen extends StatefulWidget {
 }
 
 class _PlayerScreenState extends State<PlayerScreen> {
-  // Buffer maior ajuda em conexões/streams IPTV instáveis.
-  late final Player _player = Player(
-    configuration: const PlayerConfiguration(bufferSize: 32 * 1024 * 1024),
-  );
-
-  // Decodificação por hardware com cópia (o modo mais compatível em TV Box).
-  late final VideoController _controller = VideoController(
-    _player,
-    configuration: const VideoControllerConfiguration(
-      vo: 'gpu',
-      hwdec: 'mediacodec-copy',
-      enableHardwareAcceleration: true,
-    ),
-  );
-
-  // Se o chip da TV não abrir o codec, passa para decodificação por software.
-  bool _softwareDecode = false;
-  final List<StreamSubscription<dynamic>> _subs = [];
+  // Player nativo do Android (ExoPlayer): usa o decodificador de hardware
+  // da TV direto, com cores corretas e bem leve em TV Box.
+  VideoPlayerController? _vc;
+  int _generation = 0; // evita que um canal antigo sobrescreva o atual
 
   late int _index = widget.initialIndex;
   List<EpgEntry> _epg = const [];
@@ -66,49 +51,65 @@ class _PlayerScreenState extends State<PlayerScreen> {
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,
     ]);
-    _subs.add(_player.stream.error.listen((e) async {
-      final lower = e.toLowerCase();
-      final codecProblem = lower.contains('codec') || lower.contains('decod');
-      if (codecProblem && !_softwareDecode) {
-        _softwareDecode = true;
-        final p = _player.platform;
-        if (p is NativePlayer) {
-          await p.setProperty('hwdec', 'no');
-          if (mounted) _play();
-          return;
-        }
-      }
-      if (mounted) setState(() => _error = e);
-    }));
-    _subs.add(_player.stream.playing.listen((playing) {
-      if (playing && _error != null && mounted) setState(() => _error = null);
-    }));
     _play();
   }
 
   @override
   void dispose() {
     _hideTimer?.cancel();
-    for (final s in _subs) {
-      s.cancel();
-    }
-    _player.dispose();
+    _vc?.removeListener(_onVideoChanged);
+    _vc?.dispose();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     SystemChrome.setPreferredOrientations(const []);
     super.dispose();
   }
 
   Future<void> _play() async {
+    final gen = ++_generation;
     setState(() {
       _error = null;
       _epg = const [];
     });
     _showOverlay();
-    await _player.open(Media(
-      widget.api.liveUrl(_channel),
-      httpHeaders: const {'User-Agent': kUserAgent},
-    ));
     _loadEpg();
+
+    final old = _vc;
+    _vc = null;
+    old?.removeListener(_onVideoChanged);
+    await old?.dispose();
+    if (gen != _generation || !mounted) return;
+
+    final url = widget.api.liveUrl(_channel);
+    final vc = VideoPlayerController.networkUrl(
+      Uri.parse(url),
+      httpHeaders: const {'User-Agent': kUserAgent},
+      formatHint: url.endsWith('.m3u8') ? VideoFormat.hls : VideoFormat.other,
+      videoPlayerOptions: VideoPlayerOptions(allowBackgroundPlayback: false),
+      // SurfaceView do Android: o vídeo vai direto para a tela, sem
+      // conversão de cor pelo Flutter (corrige pele azulada e lag).
+      viewType: VideoViewType.platformView,
+    );
+    _vc = vc;
+    vc.addListener(_onVideoChanged);
+    try {
+      await vc.initialize();
+      if (gen != _generation) return;
+      await vc.play();
+    } catch (e) {
+      if (gen != _generation || !mounted) return;
+      setState(() => _error = '$e');
+    }
+    if (mounted) setState(() {});
+  }
+
+  void _onVideoChanged() {
+    final v = _vc?.value;
+    if (v == null || !mounted) return;
+    if (v.hasError && _error != v.errorDescription) {
+      setState(() => _error = v.errorDescription ?? 'Erro de reprodução');
+    } else {
+      setState(() {}); // atualiza indicador de carregamento
+    }
   }
 
   Future<void> _loadEpg() async {
@@ -188,18 +189,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Video(
-                controller: _controller,
-                controls: NoVideoControls,
-                fit: BoxFit.contain,
-              ),
-              StreamBuilder<bool>(
-                stream: _player.stream.buffering,
-                initialData: true,
-                builder: (_, snap) => (snap.data ?? false) && _error == null
-                    ? const Center(child: CircularProgressIndicator())
-                    : const SizedBox.shrink(),
-              ),
+              Center(child: _videoView()),
+              if (_isBuffering && _error == null)
+                const Center(child: CircularProgressIndicator()),
               if (_error != null) _errorView(),
               AnimatedOpacity(
                 opacity: _overlay ? 1 : 0,
@@ -210,6 +202,22 @@ class _PlayerScreenState extends State<PlayerScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  bool get _isBuffering {
+    final v = _vc?.value;
+    return v == null || !v.isInitialized || v.isBuffering;
+  }
+
+  Widget _videoView() {
+    final vc = _vc;
+    if (vc == null || !vc.value.isInitialized) return const SizedBox.shrink();
+    final size = vc.value.size;
+    if (size.width == 0 || size.height == 0) return VideoPlayer(vc);
+    return AspectRatio(
+      aspectRatio: size.width / size.height,
+      child: VideoPlayer(vc),
     );
   }
 

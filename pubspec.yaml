@@ -11,10 +11,8 @@ dependencies:
     sdk: flutter
   http: ^1.2.0
   shared_preferences: ^2.2.0
-  # media_kit usa libmpv: lida muito bem com streams .ts e .m3u8 de IPTV
-  media_kit: ^1.1.11
-  media_kit_video: ^1.2.5
-  media_kit_libs_video: ^1.0.5
+  # Player nativo do Android (ExoPlayer): decodificação por hardware da TV
+  video_player: ^2.10.0
 
 dev_dependencies:
   flutter_test:

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:media_kit/media_kit.dart';
 
 import 'models.dart';
 import 'screens/home_screen.dart';
@@ -9,7 +8,6 @@ import 'storage.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  MediaKit.ensureInitialized();
   final account = await AccountStorage.load();
   runApp(XtreamPlayerApp(initialAccount: account));
 }
