@@ -36,17 +36,18 @@ class _PlayerScreenState extends State<PlayerScreen> {
     configuration: const PlayerConfiguration(bufferSize: 32 * 1024 * 1024),
   );
 
-  // Decodificação por hardware desenhando direto na tela (mediacodec_embed):
-  // evita a conversão de cores que deixava a imagem azulada e
-  // reduz bastante o uso de processador (menos travadas em TV Box fraca).
+  // Decodificação por hardware com cópia (o modo mais compatível em TV Box).
   late final VideoController _controller = VideoController(
     _player,
     configuration: const VideoControllerConfiguration(
-      vo: 'mediacodec_embed',
-      hwdec: 'mediacodec',
+      vo: 'gpu',
+      hwdec: 'mediacodec-copy',
       enableHardwareAcceleration: true,
     ),
   );
+
+  // Se o chip da TV não abrir o codec, passa para decodificação por software.
+  bool _softwareDecode = false;
   final List<StreamSubscription<dynamic>> _subs = [];
 
   late int _index = widget.initialIndex;
@@ -65,7 +66,18 @@ class _PlayerScreenState extends State<PlayerScreen> {
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,
     ]);
-    _subs.add(_player.stream.error.listen((e) {
+    _subs.add(_player.stream.error.listen((e) async {
+      final lower = e.toLowerCase();
+      final codecProblem = lower.contains('codec') || lower.contains('decod');
+      if (codecProblem && !_softwareDecode) {
+        _softwareDecode = true;
+        final p = _player.platform;
+        if (p is NativePlayer) {
+          await p.setProperty('hwdec', 'no');
+          if (mounted) _play();
+          return;
+        }
+      }
       if (mounted) setState(() => _error = e);
     }));
     _subs.add(_player.stream.playing.listen((playing) {
