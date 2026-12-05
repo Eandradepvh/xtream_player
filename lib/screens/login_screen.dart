@@ -179,7 +179,7 @@ class TvTextField extends StatelessWidget {
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onSubmitted;
 
-  static const _okKeys = {
+  static final _okKeys = <LogicalKeyboardKey>{
     LogicalKeyboardKey.select,
     LogicalKeyboardKey.enter,
     LogicalKeyboardKey.numpadEnter,
