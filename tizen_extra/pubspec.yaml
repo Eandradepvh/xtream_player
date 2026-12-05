@@ -1,0 +1,20 @@
+# pubspec usado SOMENTE no projeto da Samsung (pasta tizen_app/).
+# O projeto Android continua usando o pubspec.yaml da raiz.
+name: xtream_player
+description: Player IPTV compatível com Xtream Codes - versão Samsung Tizen.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.6.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.0
+  shared_preferences: ^2.2.0
+  shared_preferences_tizen: ^2.3.5
+  video_player_avplay: ^0.8.24
+
+flutter:
+  uses-material-design: true

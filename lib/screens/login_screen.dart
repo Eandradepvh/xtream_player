@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../storage.dart';
+import '../widgets/tv_text_field.dart';
 import '../xtream_api.dart';
 import 'home_screen.dart';
 
@@ -93,7 +94,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium),
                   const SizedBox(height: 28),
-                  TextField(
+                  TvTextField(
+                    child: TextField(
                     controller: _server,
                     autofocus: true,
                     keyboardType: TextInputType.url,
@@ -105,9 +107,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       prefixIcon: Icon(Icons.dns_outlined),
                       border: OutlineInputBorder(),
                     ),
+                    ),
                   ),
                   const SizedBox(height: 14),
-                  TextField(
+                  TvTextField(
+                    child: TextField(
                     controller: _user,
                     focusNode: _userFocus,
                     textInputAction: TextInputAction.next,
@@ -117,9 +121,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       prefixIcon: Icon(Icons.person_outline),
                       border: OutlineInputBorder(),
                     ),
+                    ),
                   ),
                   const SizedBox(height: 14),
-                  TextField(
+                  TvTextField(
+                    child: TextField(
                     controller: _pass,
                     focusNode: _passFocus,
                     obscureText: !_showPass,
@@ -137,6 +143,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         onPressed: () =>
                             setState(() => _showPass = !_showPass),
                       ),
+                    ),
                     ),
                   ),
                   if (_error != null) ...[

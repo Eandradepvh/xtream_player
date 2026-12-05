@@ -24,6 +24,9 @@ class XtreamApi {
   /// É ajustado no login conforme o que a conta permite.
   String outputFormat = 'ts';
 
+  /// Formato preferido da plataforma (ex.: 'm3u8' na Samsung), se a conta permitir.
+  static String? preferredFormat;
+
   Map<String, dynamic> userInfo = const {};
 
   final Map<String, List<Channel>> _channelCache = {};
@@ -79,8 +82,13 @@ class XtreamApi {
     final formats = (ui['allowed_output_formats'] is List)
         ? (ui['allowed_output_formats'] as List).map((e) => '$e').toList()
         : <String>[];
-    outputFormat =
-        (formats.isEmpty || formats.contains('ts')) ? 'ts' : 'm3u8';
+    final pref = preferredFormat;
+    if (pref != null && (formats.isEmpty || formats.contains(pref))) {
+      outputFormat = pref;
+    } else {
+      outputFormat =
+          (formats.isEmpty || formats.contains('ts')) ? 'ts' : 'm3u8';
+    }
   }
 
   /// Data de vencimento da conta, se o servidor informar.

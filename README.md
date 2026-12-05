@@ -44,11 +44,44 @@ celulares use o `arm64-v8a`; TV Boxes mais antigas costumam usar `armeabi-v7a`.
    "Build" para ativar o modo desenvolvedor, depois ative a **Depuração USB/ADB**.
 2. No computador: `adb connect IP_DA_TV` e `adb install app-arm64-v8a-release.apk`.
 
+## TVs Samsung (Tizen)
+
+O mesmo código roda em TVs Samsung de 2021 em diante. Só o player muda:
+na Samsung é usado o player nativo da TV (AVPlay, pacote `video_player_avplay`),
+no Android continua o media_kit. A escolha é feita no ponto de entrada:
+`lib/main.dart` (Android) e `lib/main_tizen.dart` (Samsung).
+
+Diferente do APK, o app da Samsung precisa ser assinado com um certificado
+ligado à sua TV, então a compilação é feita no seu PC (Windows):
+
+1. Instale o **Git** e o **Tizen Studio**. No Package Manager do Tizen Studio,
+   instale as ferramentas da TV: "Samsung Certificate Extension" e "TV Extensions".
+2. Instale o flutter-tizen (ele baixa o próprio Flutter):
+   `git clone https://github.com/flutter-tizen/flutter-tizen.git C:\src\flutter-tizen`,
+   adicione `C:\src\flutter-tizen\bin` ao PATH e rode `flutter-tizen doctor`.
+3. Na TV: abra **Apps**, digite **12345** no controle, ligue o **Developer mode**,
+   informe o IP do seu PC e reinicie a TV.
+4. No PC: `sdb connect IP_DA_TV` (o `sdb` fica em `tizen-studio\tools`).
+5. No Tizen Studio: **Tools → Certificate Manager → +** → Samsung → TV.
+   Crie o certificado (pede login na conta Samsung) e deixe-o ativo.
+6. Na pasta do projeto:
+   ```
+   configurar_samsung.bat 6.5
+   cd tizen_app
+   flutter-tizen run --release
+   ```
+   O número é a versão da TV: `6.0` para 2021, `6.5` para 2022 a 2025, `10.0` para 2026.
+
+A pasta `tizen_app/` é gerada pelo script; não envie ela para o GitHub.
+
 ## Estrutura
 
 ```
 lib/
-  main.dart               tema escuro, atalhos do controle remoto
+  main.dart               entrada Android (player media_kit)
+  main_tizen.dart         entrada Samsung (player AVPlay)
+  app.dart                tema escuro, atalhos do controle remoto
+  player/                 interface do player + uma implementação por plataforma
   models.dart             Account, LiveCategory, Channel, EpgEntry
   xtream_api.dart         cliente da API Xtream Codes
   storage.dart            salva a conta (shared_preferences)
@@ -60,6 +93,7 @@ lib/
     channel_list.dart     lista de canais com busca
     epg_sheet.dart        guia de programação
 android_extra/            manifest e banner para Android TV
+tizen_extra/              pubspec e ajuste de manifest da Samsung
 ```
 
 ## Endpoints Xtream usados

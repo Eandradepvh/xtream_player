@@ -4,6 +4,7 @@ import '../models.dart';
 import '../screens/player_screen.dart';
 import '../xtream_api.dart';
 import 'epg_sheet.dart';
+import 'tv_text_field.dart';
 
 /// Lista de canais de uma categoria, com busca.
 class ChannelList extends StatefulWidget {
@@ -61,7 +62,8 @@ class _ChannelListState extends State<ChannelList> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-              child: TextField(
+              child: TvTextField(
+                child: TextField(
                 decoration: InputDecoration(
                   isDense: true,
                   prefixIcon: const Icon(Icons.search),
@@ -69,6 +71,7 @@ class _ChannelListState extends State<ChannelList> {
                   border: const OutlineInputBorder(),
                 ),
                 onChanged: (v) => setState(() => _query = v),
+                ),
               ),
             ),
             Expanded(

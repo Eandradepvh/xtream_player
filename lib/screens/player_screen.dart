@@ -2,10 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:media_kit/media_kit.dart';
-import 'package:media_kit_video/media_kit_video.dart';
 
 import '../models.dart';
+import '../player/live_player.dart';
 import '../widgets/channel_list.dart';
 import '../xtream_api.dart';
 
@@ -31,13 +30,10 @@ class PlayerScreen extends StatefulWidget {
 }
 
 class _PlayerScreenState extends State<PlayerScreen> {
-  late final Player _player = Player();
-  late final VideoController _controller = VideoController(_player);
-  final List<StreamSubscription<dynamic>> _subs = [];
+  final LivePlayer _player = PlatformConfig.createPlayer();
 
   late int _index = widget.initialIndex;
   List<EpgEntry> _epg = const [];
-  String? _error;
   bool _overlay = true;
   Timer? _hideTimer;
 
@@ -46,43 +42,32 @@ class _PlayerScreenState extends State<PlayerScreen> {
   @override
   void initState() {
     super.initState();
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    SystemChrome.setPreferredOrientations([
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]);
-    _subs.add(_player.stream.error.listen((e) {
-      if (mounted) setState(() => _error = e);
-    }));
-    _subs.add(_player.stream.playing.listen((playing) {
-      if (playing && _error != null && mounted) setState(() => _error = null);
-    }));
+    if (PlatformConfig.controlsSystemUi) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+      SystemChrome.setPreferredOrientations([
+        DeviceOrientation.landscapeLeft,
+        DeviceOrientation.landscapeRight,
+      ]);
+    }
     _play();
   }
 
   @override
   void dispose() {
     _hideTimer?.cancel();
-    for (final s in _subs) {
-      s.cancel();
-    }
     _player.dispose();
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    SystemChrome.setPreferredOrientations(const []);
+    if (PlatformConfig.controlsSystemUi) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      SystemChrome.setPreferredOrientations(const []);
+    }
     super.dispose();
   }
 
   Future<void> _play() async {
-    setState(() {
-      _error = null;
-      _epg = const [];
-    });
+    setState(() => _epg = const []);
     _showOverlay();
-    await _player.open(Media(
-      widget.api.liveUrl(_channel),
-      httpHeaders: const {'User-Agent': kUserAgent},
-    ));
     _loadEpg();
+    await _player.open(widget.api.liveUrl(_channel));
   }
 
   Future<void> _loadEpg() async {
@@ -162,19 +147,18 @@ class _PlayerScreenState extends State<PlayerScreen> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Video(
-                controller: _controller,
-                controls: NoVideoControls,
-                fit: BoxFit.contain,
+              _player.buildView(context),
+              ValueListenableBuilder<String?>(
+                valueListenable: _player.error,
+                builder: (_, error, __) => error != null
+                    ? _errorView(error)
+                    : ValueListenableBuilder<bool>(
+                        valueListenable: _player.buffering,
+                        builder: (_, loading, __) => loading
+                            ? const Center(child: CircularProgressIndicator())
+                            : const SizedBox.shrink(),
+                      ),
               ),
-              StreamBuilder<bool>(
-                stream: _player.stream.buffering,
-                initialData: true,
-                builder: (_, snap) => (snap.data ?? false) && _error == null
-                    ? const Center(child: CircularProgressIndicator())
-                    : const SizedBox.shrink(),
-              ),
-              if (_error != null) _errorView(),
               AnimatedOpacity(
                 opacity: _overlay ? 1 : 0,
                 duration: const Duration(milliseconds: 250),
@@ -187,7 +171,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     );
   }
 
-  Widget _errorView() {
+  Widget _errorView(String error) {
     return Center(
       child: Container(
         padding: const EdgeInsets.all(20),
@@ -204,7 +188,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
             const Text('Não foi possível reproduzir este canal.',
                 style: TextStyle(color: Colors.white, fontSize: 16)),
             const SizedBox(height: 4),
-            Text(_error!,
+            Text(error,
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.white60, fontSize: 12)),
           ],

@@ -1,0 +1,14 @@
+{
+  "id": "com.exemplo.xtreamplayer",
+  "version": "1.0.0",
+  "vendor": "Xtream Player",
+  "type": "web",
+  "main": "index.html",
+  "title": "Xtream Player",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "bgColor": "#141218",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true,
+  "requiredACG": []
+}

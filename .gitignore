@@ -1,0 +1,6 @@
+build/
+.dart_tool/
+tizen_app/
+android/
+*.iml
+.idea/

@@ -1,0 +1,84 @@
+/* Feito para Chromium 68 (webOS 5): sem "gap" em flex, sem "inset". */
+html, body {
+  margin: 0; padding: 0; width: 1920px; height: 1080px; overflow: hidden;
+  background: #141218; color: #e6e1e9;
+  font-family: "LG Smart UI", "Roboto", Arial, sans-serif; font-size: 30px;
+}
+.hidden { display: none !important; }
+.screen { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; }
+.muted { color: #9a95a3; }
+
+/* Login */
+#login { display: flex; align-items: center; justify-content: center; }
+.login-box { width: 760px; }
+.brand { font-size: 56px; color: #8fb0ff; text-align: center; margin-bottom: 8px; }
+.hint { text-align: center; color: #cac4d0; margin: 0 0 40px; }
+label { display: block; font-size: 24px; color: #cac4d0; margin: 18px 0 8px; }
+input {
+  width: 100%; box-sizing: border-box; font-size: 32px; padding: 18px 20px;
+  background: #1d1b22; color: #fff; border: 3px solid #49454f; border-radius: 10px;
+}
+.btn {
+  display: block; width: 100%; margin-top: 36px; padding: 22px; font-size: 34px;
+  background: #2a4f9a; color: #fff; border: 3px solid transparent; border-radius: 40px;
+}
+.error { color: #ffb4ab; min-height: 36px; margin-top: 20px; font-size: 26px; }
+.focused { border-color: #8fb0ff !important; background-color: #2a4f9a !important; }
+input.focused { background-color: #232f4a !important; }
+
+/* Home */
+.topbar { height: 100px; display: flex; align-items: center; padding: 0 60px;
+  border-bottom: 2px solid #2c2a31; }
+.topbar .title { font-size: 42px; flex: 1; }
+.columns { display: flex; height: 900px; }
+.col { overflow: hidden; padding: 20px 0; }
+.col-cats { width: 560px; border-right: 2px solid #2c2a31; }
+.col-chs { flex: 1; }
+.list { list-style: none; margin: 0; padding: 0 24px; }
+.list li {
+  display: flex; align-items: center; height: 76px; padding: 0 22px; margin-bottom: 6px;
+  border-radius: 12px; border: 3px solid transparent;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.list li.selected { background: #1f2d48; }
+.list li.cursor { background: #2a4f9a; border-color: #8fb0ff; }
+.list.inactive li.cursor { background: #1f2d48; border-color: #49454f; }
+.list li img, .list li .noimg {
+  width: 64px; height: 48px; object-fit: contain; margin-right: 22px; flex: none;
+}
+.list li .noimg { background: #2c2a31; border-radius: 6px; }
+.list li .num { color: #9a95a3; margin-right: 18px; min-width: 70px; }
+.status { padding: 10px 46px; color: #9a95a3; font-size: 26px; height: 40px; }
+.helpbar { height: 80px; line-height: 80px; padding: 0 60px; color: #9a95a3;
+  font-size: 24px; border-top: 2px solid #2c2a31; }
+
+/* Player */
+#player { background: #000; }
+#video { width: 1920px; height: 1080px; background: #000; }
+.overlay {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 60px 80px 50px;
+  background: rgba(0, 0, 0, 0.82); display: flex; align-items: flex-end;
+  transition: opacity 0.25s;
+}
+.overlay.off { opacity: 0; }
+.ov-logo { width: 140px; height: 100px; object-fit: contain; margin-right: 40px; }
+.ov-text { flex: 1; }
+.ov-name { font-size: 46px; margin-bottom: 10px; }
+.ov-now { font-size: 32px; }
+.ov-next { font-size: 28px; color: #cac4d0; margin-top: 10px; }
+.ov-bar { width: 600px; height: 8px; background: rgba(255,255,255,0.2); border-radius: 4px; margin-top: 14px; }
+#ov-progress { height: 8px; width: 0; background: #8fb0ff; border-radius: 4px; }
+.play-error {
+  position: absolute; top: 400px; left: 460px; width: 1000px; padding: 40px;
+  text-align: center; background: rgba(0,0,0,0.85); border-radius: 20px; font-size: 32px;
+}
+
+/* Carregando */
+.loading { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px;
+  background: rgba(0,0,0,0.4); }
+.spinner {
+  position: absolute; top: 500px; left: 920px; width: 80px; height: 80px;
+  border: 8px solid rgba(255,255,255,0.2); border-top-color: #8fb0ff; border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }

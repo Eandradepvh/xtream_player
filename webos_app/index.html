@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Xtream Player</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Login -->
+  <section id="login" class="screen">
+    <div class="login-box">
+      <div class="brand">&#9654; Xtream Player</div>
+      <p class="hint">Entre com os dados da sua lista Xtream Codes</p>
+      <label>Servidor (URL)</label>
+      <input id="in-server" class="nav" type="url" placeholder="http://servidor.com:8080" autocomplete="off">
+      <label>Usuário</label>
+      <input id="in-user" class="nav" type="text" autocomplete="off">
+      <label>Senha</label>
+      <input id="in-pass" class="nav" type="password" autocomplete="off">
+      <div id="login-error" class="error"></div>
+      <button id="btn-login" class="nav btn">Entrar</button>
+    </div>
+  </section>
+
+  <!-- Categorias + canais -->
+  <section id="home" class="screen hidden">
+    <header class="topbar">
+      <span class="title">TV ao vivo</span>
+      <span id="account-info" class="muted"></span>
+    </header>
+    <div class="columns">
+      <div class="col col-cats"><ul id="cat-list" class="list"></ul></div>
+      <div class="col col-chs">
+        <div id="ch-status" class="status"></div>
+        <ul id="ch-list" class="list"></ul>
+      </div>
+    </div>
+    <footer class="helpbar">OK abrir &nbsp;·&nbsp; ◀ ▶ trocar coluna &nbsp;·&nbsp; Voltar sair</footer>
+  </section>
+
+  <!-- Player -->
+  <section id="player" class="screen hidden">
+    <video id="video" autoplay></video>
+    <div id="spinner" class="spinner hidden"></div>
+    <div id="play-error" class="play-error hidden"></div>
+    <div id="overlay" class="overlay">
+      <img id="ov-logo" class="ov-logo" alt="">
+      <div class="ov-text">
+        <div id="ov-name" class="ov-name"></div>
+        <div id="ov-now" class="ov-now"></div>
+        <div class="ov-bar"><div id="ov-progress"></div></div>
+        <div id="ov-next" class="ov-next"></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="loading" class="loading hidden"><div class="spinner"></div></div>
+  <script src="app.js"></script>
+</body>
+</html>
