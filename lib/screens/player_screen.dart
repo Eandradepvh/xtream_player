@@ -31,8 +31,22 @@ class PlayerScreen extends StatefulWidget {
 }
 
 class _PlayerScreenState extends State<PlayerScreen> {
-  late final Player _player = Player();
-  late final VideoController _controller = VideoController(_player);
+  // Buffer maior ajuda em conexões/streams IPTV instáveis.
+  late final Player _player = Player(
+    configuration: const PlayerConfiguration(bufferSize: 32 * 1024 * 1024),
+  );
+
+  // Decodificação por hardware desenhando direto na tela (mediacodec_embed):
+  // evita a conversão de cores que deixava a imagem azulada e
+  // reduz bastante o uso de processador (menos travadas em TV Box fraca).
+  late final VideoController _controller = VideoController(
+    _player,
+    configuration: const VideoControllerConfiguration(
+      vo: 'mediacodec_embed',
+      hwdec: 'mediacodec',
+      enableHardwareAcceleration: true,
+    ),
+  );
   final List<StreamSubscription<dynamic>> _subs = [];
 
   late int _index = widget.initialIndex;

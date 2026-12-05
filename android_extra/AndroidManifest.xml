@@ -31,6 +31,11 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Impeller (novo renderizador do Flutter) troca vermelho/azul no
+             vídeo em várias TVs/TV Box. Usamos o renderizador antigo. -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableImpeller"
+            android:value="false" />
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
