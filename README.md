@@ -5,7 +5,7 @@ Player IPTV para **celular e Android TV**, compatível com a API **Xtream Codes*
 
 ## O que o app faz
 
-- Login com servidor, usuário e senha (a conta fica salva no aparelho)
+- Login só com usuário e senha — servidor fixo `http://ttv.tv.br` (constante `kServidorFixo` em `lib/screens/login_screen.dart`); a conta fica salva no aparelho
 - Categorias de canais ao vivo + "Todos os canais", com busca por nome
 - Layout em dois painéis em telas largas (TV/tablet) e em lista no celular
 - Guia de programação por canal (botão 📅 ou toque longo)

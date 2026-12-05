@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../models.dart';
 import '../storage.dart';
 import '../xtream_api.dart';
 import 'home_screen.dart';
+
+/// Servidor fixo: o usuário só precisa digitar usuário e senha.
+const String kServidorFixo = 'http://ttv.tv.br';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -13,7 +17,6 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _server = TextEditingController();
   final _user = TextEditingController();
   final _pass = TextEditingController();
   final _userFocus = FocusNode();
@@ -26,7 +29,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
-    _server.dispose();
     _user.dispose();
     _pass.dispose();
     _userFocus.dispose();
@@ -36,10 +38,8 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _submit() async {
-    if (_server.text.trim().isEmpty ||
-        _user.text.trim().isEmpty ||
-        _pass.text.isEmpty) {
-      setState(() => _error = 'Preencha servidor, usuário e senha.');
+    if (_user.text.trim().isEmpty || _pass.text.isEmpty) {
+      setState(() => _error = 'Preencha usuário e senha.');
       return;
     }
     setState(() {
@@ -48,7 +48,7 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     final account = Account(
-      server: Account.normalizeServer(_server.text),
+      server: Account.normalizeServer(kServidorFixo),
       username: _user.text.trim(),
       password: _pass.text,
     );
@@ -89,27 +89,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       textAlign: TextAlign.center,
                       style: theme.textTheme.headlineMedium),
                   const SizedBox(height: 4),
-                  Text('Entre com os dados da sua lista Xtream Codes',
+                  Text('Entre com seu usuário e senha',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium),
                   const SizedBox(height: 28),
-                  TextField(
-                    controller: _server,
-                    autofocus: true,
-                    keyboardType: TextInputType.url,
-                    textInputAction: TextInputAction.next,
-                    onSubmitted: (_) => _userFocus.requestFocus(),
-                    decoration: const InputDecoration(
-                      labelText: 'Servidor (URL)',
-                      hintText: 'http://servidor.com:8080',
-                      prefixIcon: Icon(Icons.dns_outlined),
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  TextField(
+                  TvTextField(
                     controller: _user,
                     focusNode: _userFocus,
+                    autofocus: true,
                     textInputAction: TextInputAction.next,
                     onSubmitted: (_) => _passFocus.requestFocus(),
                     decoration: const InputDecoration(
@@ -119,7 +106,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  TextField(
+                  TvTextField(
                     controller: _pass,
                     focusNode: _passFocus,
                     obscureText: !_showPass,
@@ -164,6 +151,77 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Campo de texto que funciona com o controle remoto da TV:
+/// ao apertar OK/Enter no campo focado, abre o teclado da tela.
+/// As setas cima/baixo continuam navegando entre os campos.
+class TvTextField extends StatelessWidget {
+  const TvTextField({
+    super.key,
+    required this.controller,
+    required this.focusNode,
+    this.decoration,
+    this.obscureText = false,
+    this.autofocus = false,
+    this.textInputAction,
+    this.onSubmitted,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final InputDecoration? decoration;
+  final bool obscureText;
+  final bool autofocus;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onSubmitted;
+
+  static const _okKeys = {
+    LogicalKeyboardKey.select,
+    LogicalKeyboardKey.enter,
+    LogicalKeyboardKey.numpadEnter,
+    LogicalKeyboardKey.gameButtonA,
+  };
+
+  void _openKeyboard() {
+    if (!focusNode.hasFocus) focusNode.requestFocus();
+    SystemChannels.textInput.invokeMethod('TextInput.show');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onKeyEvent: (node, event) {
+        if (event is KeyDownEvent && _okKeys.contains(event.logicalKey)) {
+          _openKeyboard();
+          return KeyEventResult.handled;
+        }
+        if (event is KeyDownEvent &&
+            event.logicalKey == LogicalKeyboardKey.arrowDown) {
+          FocusScope.of(context).nextFocus();
+          return KeyEventResult.handled;
+        }
+        if (event is KeyDownEvent &&
+            event.logicalKey == LogicalKeyboardKey.arrowUp) {
+          FocusScope.of(context).previousFocus();
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      child: TextField(
+        controller: controller,
+        focusNode: focusNode,
+        autofocus: autofocus,
+        obscureText: obscureText,
+        textInputAction: textInputAction,
+        onSubmitted: onSubmitted,
+        onTap: _openKeyboard,
+        decoration: decoration,
       ),
     );
   }
