@@ -1,6 +1,6 @@
 /*
  * Xtream Player para TVs LG (webOS) e Samsung (Tizen).
- * Mesmo comportamento do app Android: servidor fixo, login com usuário e
+ * Mesmo comportamento do app Android: login com servidor, usuário e
  * senha, categorias, busca, player com troca de canal e guia (EPG).
  * Escrito sem bibliotecas e sem sintaxe muito nova, para rodar nos
  * navegadores das TVs (webOS 5 = Chromium 68, Tizen 6 = Chromium 76).
@@ -8,7 +8,12 @@
 (function () {
   'use strict';
 
-  var SERVER = 'http://ttv.tv.br';
+  // Aceita "host:porta", "http://host:porta/" etc. e devolve "http://host:porta".
+  function normalizeServer(input) {
+    var v = String(input || '').trim();
+    if (!/^https?:\/\//i.test(v)) v = 'http://' + v;
+    return v.replace(/\/+$/, '');
+  }
   var STORAGE_KEY = 'xtream_account';
 
   // ---------- Teclas do controle ----------
@@ -63,7 +68,7 @@
         q += '&' + k + '=' + encodeURIComponent(params[k]);
       });
       var xhr = new XMLHttpRequest();
-      xhr.open('GET', SERVER + '/player_api.php?' + q, true);
+      xhr.open('GET', state.account.server + '/player_api.php?' + q, true);
       xhr.timeout = 25000;
       xhr.onload = function () {
         if (xhr.status !== 200) { reject(new Error('O servidor respondeu com erro ' + xhr.status + '.')); return; }
@@ -132,7 +137,7 @@
   }
 
   function streamUrl(ch, fmt) {
-    return SERVER + '/live/' + encodeURIComponent(state.account.username) + '/' +
+    return state.account.server + '/live/' + encodeURIComponent(state.account.username) + '/' +
       encodeURIComponent(state.account.password) + '/' + ch.id + '.' + fmt;
   }
 
@@ -149,32 +154,32 @@
     channels: [],     // após a busca
     chanIndex: 0,
     zone: 'cats',     // cats | chans | search | logout
-    loginFocus: 0,    // 0 usuário, 1 senha, 2 botão
+    loginFocus: 0,    // 0 servidor, 1 usuário, 2 senha, 3 botão
     playIndex: 0,
     fmtIndex: 0
   };
 
   // ================= LOGIN =================
-  var loginEls = [$('in-user'), $('in-pass'), $('btn-login')];
+  var loginEls = [$('in-server'), $('in-user'), $('in-pass'), $('btn-login')];
 
   function focusLogin(i) {
-    state.loginFocus = Math.max(0, Math.min(2, i));
+    state.loginFocus = Math.max(0, Math.min(3, i));
     loginEls.forEach(function (el, n) { el.classList.toggle('focus', n === state.loginFocus); });
     loginEls[state.loginFocus].focus();
   }
 
   function doLogin() {
-    var u = $('in-user').value.trim(), p = $('in-pass').value;
-    if (!u || !p) { $('login-error').textContent = 'Preencha usuário e senha.'; return; }
+    var srv = $('in-server').value.trim(), u = $('in-user').value.trim(), p = $('in-pass').value;
+    if (!srv || !u || !p) { $('login-error').textContent = 'Preencha servidor, usuário e senha.'; return; }
     $('login-error').textContent = '';
     $('btn-login').textContent = 'Entrando...';
     $('btn-login').disabled = true;
-    login({ username: u, password: p }).then(function () {
+    login({ server: normalizeServer(srv), username: u, password: p }).then(function () {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.account)); } catch (e) {}
       openHome();
     }).catch(function (e) {
       $('login-error').textContent = e.message;
-      focusLogin(2);
+      focusLogin(3);
     }).then(function () {
       $('btn-login').textContent = 'Entrar';
       $('btn-login').disabled = false;
@@ -187,7 +192,7 @@
     else if (k === KEY.UP) { focusLogin(state.loginFocus - 1); e.preventDefault(); }
     else if (k === KEY.ENTER) {
       // Nos campos, o OK é tratado pela própria TV (abre o teclado).
-      if (state.loginFocus === 2) { doLogin(); e.preventDefault(); }
+      if (state.loginFocus === 3) { doLogin(); e.preventDefault(); }
     } else if (k === KEY.TIZEN_DONE) {
       // Samsung: "Concluído" no teclado da tela passa para o próximo campo.
       focusLogin(state.loginFocus + 1); e.preventDefault();
@@ -512,12 +517,13 @@
   // ================= INÍCIO =================
   var saved = null;
   try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (e) {}
-  if (saved && saved.username && saved.password) {
+  if (saved && saved.server && saved.username && saved.password) {
+    $('in-server').value = saved.server;
     $('in-user').value = saved.username;
     login(saved).then(openHome).catch(function (e) {
       show('login');
       $('login-error').textContent = e.message;
-      focusLogin(1);
+      focusLogin(2);
     });
   } else {
     show('login');

@@ -6,9 +6,6 @@ import '../widgets/tv_input.dart';
 import '../xtream_api.dart';
 import 'home_screen.dart';
 
-/// Servidor fixo: o usuário só precisa digitar usuário e senha.
-const String kServidorFixo = 'http://ttv.tv.br';
-
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -17,8 +14,10 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  String _server = '';
   String _user = '';
   String _pass = '';
+  final _userFocus = FocusNode();
   final _passFocus = FocusNode();
   final _buttonFocus = FocusNode();
 
@@ -27,14 +26,15 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
+    _userFocus.dispose();
     _passFocus.dispose();
     _buttonFocus.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
-    if (_user.trim().isEmpty || _pass.isEmpty) {
-      setState(() => _error = 'Preencha usuário e senha.');
+    if (_server.trim().isEmpty || _user.trim().isEmpty || _pass.isEmpty) {
+      setState(() => _error = 'Preencha servidor, usuário e senha.');
       return;
     }
     setState(() {
@@ -43,7 +43,7 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     final account = Account(
-      server: Account.normalizeServer(kServidorFixo),
+      server: Account.normalizeServer(_server),
       username: _user.trim(),
       password: _pass,
     );
@@ -84,15 +84,28 @@ class _LoginScreenState extends State<LoginScreen> {
                       textAlign: TextAlign.center,
                       style: theme.textTheme.headlineMedium),
                   const SizedBox(height: 4),
-                  Text('Entre com seu usuário e senha',
+                  Text('Entre com os dados da sua lista Xtream Codes',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium),
                   const SizedBox(height: 28),
                   TvInputTile(
+                    label: 'Servidor (URL)',
+                    icon: Icons.dns_outlined,
+                    value: _server,
+                    autofocus: true,
+                    keyboardType: TextInputType.url,
+                    dialogHint: 'http://servidor.com:8080',
+                    onChanged: (v) {
+                      setState(() => _server = v.trim());
+                      _userFocus.requestFocus();
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  TvInputTile(
                     label: 'Usuário',
                     icon: Icons.person_outline,
                     value: _user,
-                    autofocus: true,
+                    focusNode: _userFocus,
                     onChanged: (v) {
                       setState(() => _user = v);
                       _passFocus.requestFocus();
@@ -129,6 +142,14 @@ class _LoginScreenState extends State<LoginScreen> {
                                   CircularProgressIndicator(strokeWidth: 2.5))
                           : const Text('Entrar'),
                     ),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    'Este app é apenas um reprodutor e não fornece nenhum '
+                    'canal ou conteúdo. Use somente listas que você tem '
+                    'direito de acessar.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall,
                   ),
                 ],
               ),

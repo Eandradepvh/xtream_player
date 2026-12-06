@@ -17,6 +17,8 @@ class TvInputTile extends StatelessWidget {
     this.autofocus = false,
     this.focusNode,
     this.hint = 'Aperte OK para digitar',
+    this.keyboardType,
+    this.dialogHint,
   });
 
   final String label;
@@ -27,6 +29,8 @@ class TvInputTile extends StatelessWidget {
   final bool autofocus;
   final FocusNode? focusNode;
   final String hint;
+  final TextInputType? keyboardType;
+  final String? dialogHint;
 
   Future<void> _edit(BuildContext context) async {
     final result = await showDialog<String>(
@@ -35,6 +39,8 @@ class TvInputTile extends StatelessWidget {
         label: label,
         initial: value,
         obscure: obscure,
+        keyboardType: keyboardType,
+        hint: dialogHint,
       ),
     );
     if (result != null) onChanged(result);
@@ -98,8 +104,12 @@ class _TextEntryDialog extends StatefulWidget {
     required this.label,
     required this.initial,
     required this.obscure,
+    this.keyboardType,
+    this.hint,
   });
 
+  final TextInputType? keyboardType;
+  final String? hint;
   final String label;
   final String initial;
   final bool obscure;
@@ -140,12 +150,14 @@ class _TextEntryDialogState extends State<_TextEntryDialog> {
         controller: _controller,
         focusNode: _focus,
         obscureText: _hide,
+        keyboardType: widget.keyboardType,
         autocorrect: false,
         enableSuggestions: false,
         textInputAction: TextInputAction.done,
         onSubmitted: (_) => _confirm(),
         onTap: () => SystemChannels.textInput.invokeMethod('TextInput.show'),
         decoration: InputDecoration(
+          hintText: widget.hint,
           border: const OutlineInputBorder(),
           suffixIcon: widget.obscure
               ? IconButton(

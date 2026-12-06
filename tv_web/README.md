@@ -1,7 +1,7 @@
 # Xtream Player para TV (LG webOS e Samsung Tizen)
 
-Um único app web (`src/`) usado pelas duas marcas. Servidor fixo `http://ttv.tv.br`
-(constante `SERVER` em `src/app.js`).
+Um único app web (`src/`) usado pelas duas marcas. O usuário informa o servidor,
+o usuário e a senha da própria lista Xtream Codes; o app não fornece conteúdo.
 
 O GitHub Actions ("Gerar apps de TV") gera o artefato `xtream-player-tv` com:
 
