@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Xtream Player</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- LOGIN -->
+  <section id="login" class="screen">
+    <div class="login-box">
+      <div class="logo">📺</div>
+      <h1>Xtream Player</h1>
+      <p class="muted">Entre com seu usuário e senha</p>
+      <label class="field">
+        <span>Usuário</span>
+        <input id="in-user" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </label>
+      <label class="field">
+        <span>Senha</span>
+        <input id="in-pass" type="password" autocomplete="off">
+      </label>
+      <p id="login-error" class="error"></p>
+      <button id="btn-login" class="btn">Entrar</button>
+      <p class="hint">Use as setas para mudar de campo e OK para abrir o teclado.</p>
+    </div>
+  </section>
+
+  <!-- LISTA DE CANAIS -->
+  <section id="home" class="screen hidden">
+    <header class="topbar">
+      <div class="title">📺 Xtream Player</div>
+      <div id="account-info" class="muted"></div>
+      <button id="btn-logout" class="btn small">Sair</button>
+    </header>
+    <div class="columns">
+      <div class="col-cats">
+        <div class="col-title">Categorias</div>
+        <ul id="cat-list" class="list"></ul>
+      </div>
+      <div class="col-chans">
+        <input id="in-search" type="text" placeholder="Buscar canal" autocomplete="off" spellcheck="false">
+        <div id="chan-status" class="muted status"></div>
+        <ul id="chan-list" class="list"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLAYER -->
+  <section id="player" class="screen hidden">
+    <video id="video" autoplay playsinline></video>
+    <div id="spinner" class="spinner hidden"></div>
+    <div id="player-error" class="player-error hidden"></div>
+    <div id="overlay" class="overlay">
+      <img id="ov-logo" class="ov-logo" alt="">
+      <div class="ov-text">
+        <div id="ov-name" class="ov-name"></div>
+        <div id="ov-now" class="ov-now"></div>
+        <div class="ov-bar"><div id="ov-progress"></div></div>
+        <div id="ov-next" class="ov-next"></div>
+      </div>
+      <div class="ov-help">▲▼ trocar canal · OK informações · Voltar sair</div>
+    </div>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>

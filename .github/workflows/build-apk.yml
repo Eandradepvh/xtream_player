@@ -1,6 +1,9 @@
 name: Gerar APK
 
-on: [push, workflow_dispatch]
+on:
+  push:
+    paths-ignore: ['tv_web/**', '.github/workflows/build-tv.yml']
+  workflow_dispatch:
 
 jobs:
   build:

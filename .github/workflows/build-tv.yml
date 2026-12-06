@@ -1,0 +1,37 @@
+name: Gerar apps de TV (LG e Samsung)
+
+on:
+  push:
+    paths: ['tv_web/**', '.github/workflows/build-tv.yml']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: LG webOS (.ipk)
+        run: |
+          mkdir -p out/webos dist
+          cp -r tv_web/src/. out/webos/
+          cp tv_web/webos/* out/webos/
+          npx --yes @webos-tools/cli ares-package out/webos -o dist
+          ls -la dist
+
+      - name: Samsung Tizen (.wgt sem assinatura + pasta do projeto)
+        run: |
+          mkdir -p out/tizen
+          cp -r tv_web/src/. out/tizen/
+          cp tv_web/tizen/* out/tizen/
+          (cd out/tizen && zip -r ../../dist/XtreamPlayer-tizen-sem-assinatura.wgt .)
+          (cd out && zip -r ../dist/XtreamPlayer-tizen-projeto.zip tizen)
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xtream-player-tv
+          path: dist/*
