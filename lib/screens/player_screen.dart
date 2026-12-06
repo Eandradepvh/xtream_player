@@ -50,7 +50,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
   bool _reconnectPending = false;
   int _fmtIndex = 0; // índice em api.outputFormats (m3u8, depois ts)
   static const _checkEvery = Duration(seconds: 2);
-  static const _stallLimitSecs = 6;
+  static const _stallLimitSecs = 8;
+  static const _startLimitSecs = 20;
+  bool _started = false;
   static const _maxRetries = 5;
 
   Channel get _channel => widget.channels[_index];
@@ -82,6 +84,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final gen = ++_generation;
     _reconnectPending = false;
     _stalledSecs = 0;
+    _started = false;
     _lastPos = Duration.zero;
     if (!reconnect) {
       _retries = 0;
@@ -157,24 +160,28 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final v = _vc?.value;
     if (v == null || !v.isInitialized || _error != null) return;
     final pos = v.position;
-    final ended = v.duration > Duration.zero && pos >= v.duration;
-    if (ended) {
-      // Stream ao vivo "terminou" (ex.: canal em loop recomeçou): reconecta já.
-      _stalledSecs = _stallLimitSecs;
-    } else if (pos == _lastPos) {
-      _stalledSecs += _checkEvery.inSeconds;
-    } else {
+    // Obs.: em HLS ao vivo a "duração" é só a janela de poucos segundos que o
+    // servidor guarda, então não dá para usar posição >= duração como "fim".
+    if (pos != _lastPos) {
+      if (_lastPos != Duration.zero || pos > const Duration(seconds: 1)) {
+        _started = true;
+      }
       _stalledSecs = 0;
-      if (pos > const Duration(seconds: 10)) _retries = 0; // voltou ao normal
+      if (pos > _lastPos + const Duration(seconds: 1)) _retries = 0;
+    } else {
+      _stalledSecs += _checkEvery.inSeconds;
     }
     _lastPos = pos;
-    if (_stalledSecs >= _stallLimitSecs) {
+    // Antes de a imagem começar, dá mais tempo (servidor lento para abrir).
+    final limit = _started ? _stallLimitSecs : _startLimitSecs;
+    if (_stalledSecs >= limit) {
       _stalledSecs = 0;
       if (!_tryReconnect()) {
         setState(() => _error = 'O canal parou de responder.');
       }
     }
   }
+
 
   void _onVideoChanged() {
     final v = _vc?.value;
