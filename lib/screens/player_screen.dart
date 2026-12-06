@@ -48,8 +48,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
   int _stalledSecs = 0;
   int _retries = 0;
   bool _reconnectPending = false;
+  int _fmtIndex = 0; // índice em api.outputFormats (m3u8, depois ts)
   static const _checkEvery = Duration(seconds: 2);
-  static const _stallLimitSecs = 10;
+  static const _stallLimitSecs = 6;
   static const _maxRetries = 5;
 
   Channel get _channel => widget.channels[_index];
@@ -82,7 +83,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _reconnectPending = false;
     _stalledSecs = 0;
     _lastPos = Duration.zero;
-    if (!reconnect) _retries = 0;
+    if (!reconnect) {
+      _retries = 0;
+      _fmtIndex = 0;
+    }
     setState(() => _error = null);
     if (!reconnect) {
       setState(() => _epg = const []);
@@ -96,7 +100,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
     await old?.dispose();
     if (gen != _generation || !mounted) return;
 
-    final url = widget.api.liveUrl(_channel);
+    final formats = widget.api.outputFormats;
+    final url = widget.api.liveUrl(_channel,
+        format: formats[_fmtIndex.clamp(0, formats.length - 1)]);
     final vc = VideoPlayerController.networkUrl(
       Uri.parse(url),
       httpHeaders: const {'User-Agent': kUserAgent},
@@ -122,6 +128,19 @@ class _PlayerScreenState extends State<PlayerScreen> {
   /// Reconecta o canal atual; devolve false quando já tentou demais.
   bool _tryReconnect() {
     if (_reconnectPending) return true; // já agendado
+    // Se o formato atual não abriu nenhuma vez, tenta o próximo (m3u8 -> ts).
+    final v = _vc?.value;
+    final neverPlayed = v == null || v.position == Duration.zero;
+    if (neverPlayed && _fmtIndex < widget.api.outputFormats.length - 1) {
+      _fmtIndex++;
+      _reconnectPending = true;
+      final gen = _generation;
+      Future.microtask(() {
+        _reconnectPending = false;
+        if (mounted && gen == _generation) _play(reconnect: true);
+      });
+      return true;
+    }
     if (_retries >= _maxRetries) return false;
     _retries++;
     _reconnectPending = true;

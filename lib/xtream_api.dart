@@ -22,7 +22,10 @@ class XtreamApi {
 
   /// Formato de saída do stream ao vivo: "ts" ou "m3u8".
   /// É ajustado no login conforme o que a conta permite.
-  String outputFormat = 'ts';
+  /// Formatos em ordem de preferência. HLS (m3u8) primeiro: avisa o player
+  /// quando o canal recomeça (loop/troca de programa), sem travar a imagem.
+  List<String> outputFormats = const ['m3u8', 'ts'];
+  String get outputFormat => outputFormats.first;
 
   Map<String, dynamic> userInfo = const {};
 
@@ -79,8 +82,11 @@ class XtreamApi {
     final formats = (ui['allowed_output_formats'] is List)
         ? (ui['allowed_output_formats'] as List).map((e) => '$e').toList()
         : <String>[];
-    outputFormat =
-        (formats.isEmpty || formats.contains('ts')) ? 'ts' : 'm3u8';
+    final ordered = <String>[
+      if (formats.isEmpty || formats.contains('m3u8')) 'm3u8',
+      if (formats.isEmpty || formats.contains('ts')) 'ts',
+    ];
+    outputFormats = ordered.isEmpty ? const ['m3u8', 'ts'] : ordered;
   }
 
   /// Data de vencimento da conta, se o servidor informar.
@@ -137,9 +143,9 @@ class XtreamApi {
 
   void clearCache() => _channelCache.clear();
 
-  String liveUrl(Channel c) {
+  String liveUrl(Channel c, {String? format}) {
     final u = Uri.encodeComponent(account.username);
     final p = Uri.encodeComponent(account.password);
-    return '${account.server}/live/$u/$p/${c.streamId}.$outputFormat';
+    return '${account.server}/live/$u/$p/${c.streamId}.${format ?? outputFormat}';
   }
 }
