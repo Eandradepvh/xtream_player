@@ -19,7 +19,8 @@ jobs:
           mkdir -p out/webos dist
           cp -r tv_web/src/. out/webos/
           cp tv_web/webos/* out/webos/
-          npx --yes @webos-tools/cli ares-package out/webos -o dist
+          npm install -g @webos-tools/cli
+          ares-package out/webos -o dist
           ls -la dist
 
       - name: Samsung Tizen (.wgt sem assinatura + pasta do projeto)
