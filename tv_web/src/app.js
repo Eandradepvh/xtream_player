@@ -418,6 +418,7 @@
   function playCurrent() {
     var ch = state.channels[state.playIndex];
     if (!ch) return;
+    lastTime = -1; stalledSecs = 0; retries = 0;
     setPlayerError('');
     setSpinner(true);
     renderInfo(ch, null);
@@ -450,6 +451,34 @@
     setSpinner(false);
     setPlayerError('Não foi possível reproduzir este canal.');
   });
+
+  // Vigia: se a imagem parar (fim do loop do canal, queda de conexão),
+  // reconecta sozinho em vez de ficar na tela preta.
+  var lastTime = -1, stalledSecs = 0, retries = 0;
+  function reconnect() {
+    if (retries >= 5) {
+      setSpinner(false);
+      setPlayerError('O canal parou de responder.');
+      return;
+    }
+    retries++;
+    stalledSecs = 0;
+    var ch = state.channels[state.playIndex];
+    video.src = streamUrl(ch, state.formats[state.fmtIndex]);
+    video.load();
+    var pr = video.play();
+    if (pr && pr.catch) pr.catch(function () {});
+  }
+  video.addEventListener('ended', function () {
+    if (state.screen === 'player') reconnect();
+  });
+  setInterval(function () {
+    if (state.screen !== 'player' || !$('player-error').classList.contains('hidden')) return;
+    var t = video.currentTime;
+    if (t === lastTime) stalledSecs += 2; else { stalledSecs = 0; if (t > 10) retries = 0; }
+    lastTime = t;
+    if (stalledSecs >= 10) reconnect();
+  }, 2000);
 
   function zap(delta) {
     var n = state.channels.length;

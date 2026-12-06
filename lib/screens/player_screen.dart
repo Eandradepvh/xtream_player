@@ -41,6 +41,17 @@ class _PlayerScreenState extends State<PlayerScreen> {
   bool _overlay = true;
   Timer? _hideTimer;
 
+  // Vigia: se a imagem parar (fim do loop do canal, queda de conexão),
+  // reconecta sozinho em vez de ficar na tela preta.
+  Timer? _watchdog;
+  Duration _lastPos = Duration.zero;
+  int _stalledSecs = 0;
+  int _retries = 0;
+  bool _reconnectPending = false;
+  static const _checkEvery = Duration(seconds: 2);
+  static const _stallLimitSecs = 10;
+  static const _maxRetries = 5;
+
   Channel get _channel => widget.channels[_index];
 
   @override
@@ -52,10 +63,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
       DeviceOrientation.landscapeRight,
     ]);
     _play();
+    _watchdog = Timer.periodic(_checkEvery, (_) => _checkStall());
   }
 
   @override
   void dispose() {
+    _watchdog?.cancel();
     _hideTimer?.cancel();
     _vc?.removeListener(_onVideoChanged);
     _vc?.dispose();
@@ -64,14 +77,18 @@ class _PlayerScreenState extends State<PlayerScreen> {
     super.dispose();
   }
 
-  Future<void> _play() async {
+  Future<void> _play({bool reconnect = false}) async {
     final gen = ++_generation;
-    setState(() {
-      _error = null;
-      _epg = const [];
-    });
-    _showOverlay();
-    _loadEpg();
+    _reconnectPending = false;
+    _stalledSecs = 0;
+    _lastPos = Duration.zero;
+    if (!reconnect) _retries = 0;
+    setState(() => _error = null);
+    if (!reconnect) {
+      setState(() => _epg = const []);
+      _showOverlay();
+      _loadEpg();
+    }
 
     final old = _vc;
     _vc = null;
@@ -97,15 +114,54 @@ class _PlayerScreenState extends State<PlayerScreen> {
       await vc.play();
     } catch (e) {
       if (gen != _generation || !mounted) return;
-      setState(() => _error = '$e');
+      if (!_tryReconnect()) setState(() => _error = '$e');
     }
     if (mounted) setState(() {});
+  }
+
+  /// Reconecta o canal atual; devolve false quando já tentou demais.
+  bool _tryReconnect() {
+    if (_reconnectPending) return true; // já agendado
+    if (_retries >= _maxRetries) return false;
+    _retries++;
+    _reconnectPending = true;
+    final gen = _generation;
+    // Pequena espera para o servidor reabrir o canal.
+    Future.delayed(Duration(seconds: _retries == 1 ? 1 : 3), () {
+      _reconnectPending = false;
+      if (mounted && gen == _generation) _play(reconnect: true);
+    });
+    return true;
+  }
+
+  void _checkStall() {
+    final v = _vc?.value;
+    if (v == null || !v.isInitialized || _error != null) return;
+    final pos = v.position;
+    final ended = v.duration > Duration.zero && pos >= v.duration;
+    if (ended) {
+      // Stream ao vivo "terminou" (ex.: canal em loop recomeçou): reconecta já.
+      _stalledSecs = _stallLimitSecs;
+    } else if (pos == _lastPos) {
+      _stalledSecs += _checkEvery.inSeconds;
+    } else {
+      _stalledSecs = 0;
+      if (pos > const Duration(seconds: 10)) _retries = 0; // voltou ao normal
+    }
+    _lastPos = pos;
+    if (_stalledSecs >= _stallLimitSecs) {
+      _stalledSecs = 0;
+      if (!_tryReconnect()) {
+        setState(() => _error = 'O canal parou de responder.');
+      }
+    }
   }
 
   void _onVideoChanged() {
     final v = _vc?.value;
     if (v == null || !mounted) return;
     if (v.hasError && _error != v.errorDescription) {
+      if (_tryReconnect()) return;
       setState(() => _error = v.errorDescription ?? 'Erro de reprodução');
     } else {
       setState(() {}); // atualiza indicador de carregamento
