@@ -5,7 +5,7 @@ o usuário e a senha da própria lista Xtream Codes; o app não fornece conteúd
 
 O GitHub Actions ("Gerar apps de TV") gera o artefato `xtream-player-tv` com:
 
-- `com.exemplo.xtreamplayer_1.0.0_all.ipk`: app da **LG**
+- `br.com.tropicotelecom.xtreamplayerfree_1.0.0_all.ipk`: app da **LG**
 - `XtreamPlayer-tizen-projeto.zip`: projeto da **Samsung**, para assinar no Tizen Studio
 - `XtreamPlayer-tizen-sem-assinatura.wgt`: pacote sem assinatura (referência)
 
@@ -15,7 +15,7 @@ O GitHub Actions ("Gerar apps de TV") gera o artefato `xtream-player-tv` com:
 2. No PC: `npm install -g @webos-tools/cli`
 3. `ares-setup-device` → adicione a TV (IP mostrado no app Developer Mode, porta 9922).
 4. `ares-novacom --device tv --getkey` (use a *passphrase* mostrada na TV).
-5. `ares-install --device tv com.exemplo.xtreamplayer_1.0.0_all.ipk`
+5. `ares-install --device tv br.com.tropicotelecom.xtreamplayerfree_1.0.0_all.ipk`
 
 O modo desenvolvedor da LG expira em 50 h; renove pelo botão *Extend* no app Developer Mode.
 

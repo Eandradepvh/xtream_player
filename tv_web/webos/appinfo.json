@@ -1,10 +1,10 @@
 {
-  "id": "com.exemplo.xtreamplayer",
+  "id": "br.com.tropicotelecom.xtreamplayerfree",
   "version": "1.0.0",
-  "vendor": "Xtream Player",
+  "vendor": "Tropico Telecom",
   "type": "web",
   "main": "index.html",
-  "title": "Xtream Player",
+  "title": "Xtream Player Free",
   "icon": "icon.png",
   "largeIcon": "largeIcon.png",
   "bgColor": "#0e1117",
