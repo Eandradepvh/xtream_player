@@ -26,6 +26,8 @@ jobs:
           mkdir -p android/app/src/main/res/drawable
           cp android_extra/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
           cp android_extra/banner.png android/app/src/main/res/drawable/banner.png
+          # Ícone do app igual ao da loja (exigência do Google Play)
+          cp -r android_extra/res/. android/app/src/main/res/
       - name: Chave de envio da Play (se cadastrada)
         if: env.HAS_KEY == 'true'
         run: |

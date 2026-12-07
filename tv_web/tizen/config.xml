@@ -5,7 +5,7 @@
     <content src="index.html"/>
     <feature name="http://tizen.org/feature/screen.size.normal.1080.1920"/>
     <icon src="icon.png"/>
-    <name>Xtream Player Free</name>
+    <name>Xtream Player TV</name>
     <author email="atendimento@tropicotelecom.com.br">Tropico Telecom</author>
     <access origin="*" subdomains="true"/>
     <tizen:privilege name="http://tizen.org/privilege/internet"/>

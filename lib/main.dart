@@ -21,7 +21,7 @@ class XtreamPlayerApp extends StatelessWidget {
   Widget build(BuildContext context) {
     const seed = Color(0xFF2E7DFF);
     return MaterialApp(
-      title: 'Xtream Player Free',
+      title: 'Xtream Player TV',
       debugShowCheckedModeBanner: false,
       // Botão central do controle remoto (DPAD_CENTER) = clicar.
       shortcuts: {

@@ -80,7 +80,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   Icon(Icons.live_tv_rounded,
                       size: 64, color: theme.colorScheme.primary),
                   const SizedBox(height: 12),
-                  Text('Xtream Player Free',
+                  Text('Xtream Player TV',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.headlineMedium),
                   const SizedBox(height: 4),
