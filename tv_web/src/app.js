@@ -310,7 +310,8 @@
       : state.allChannels;
     state.chanIndex = 0;
     $('chan-list')._top = 0;
-    $('chan-status').textContent = state.channels.length + ' canais' + (q ? ' encontrados' : '');
+    var n = state.channels.length;
+    $('chan-status').textContent = n + (n === 1 ? ' canal' : ' canais') + (q ? (n === 1 ? ' encontrado' : ' encontrados') : '');
     renderChans();
   }
   $('in-search').addEventListener('input', applySearch);

@@ -31,7 +31,7 @@ input:focus, input.focus { border-color: #2e7dff; box-shadow: 0 0 0 .2rem rgba(4
 /* Login */
 #login { display: flex; align-items: center; justify-content: center; }
 .login-box { width: 26rem; text-align: center; }
-.login-box .logo { font-size: 3.5rem; }
+.login-box .logo .logo-svg { width: 4.5rem; height: 4.5rem; }
 .login-box h1 { margin: .3rem 0; font-size: 2rem; }
 .field { display: block; text-align: left; margin-top: 1rem; }
 .field span { display: block; font-size: .85rem; color: #9aa3b5; margin-bottom: .3rem; }
@@ -41,7 +41,8 @@ input:focus, input.focus { border-color: #2e7dff; box-shadow: 0 0 0 .2rem rgba(4
 /* Home: margens de segurança para TV (overscan) */
 #home { padding: 2.2rem 3rem; display: flex; flex-direction: column; }
 .topbar { display: flex; align-items: center; gap: 1.5rem; margin-bottom: 1rem; }
-.topbar .title { font-size: 1.4rem; font-weight: bold; }
+.topbar .title { font-size: 1.4rem; font-weight: bold; display: flex; align-items: center; gap: .6rem; }
+.topbar .title .logo-svg { width: 2rem; height: 2rem; }
 .topbar #account-info { flex: 1; font-size: .9rem; }
 .columns { flex: 1; display: flex; gap: 1.5rem; min-height: 0; }
 .col-cats { width: 30%; display: flex; flex-direction: column; min-height: 0; }
