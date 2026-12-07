@@ -34,6 +34,47 @@
     }
   } catch (e) { /* não é Tizen */ }
 
+  // ---------- Manter a tela ligada durante o vídeo ----------
+  var APP_ID = 'br.com.tropicotelecom.xtreamplayerfree';
+  var keepAwake = false;
+  var webosSaverBridge = null;
+
+  function lunaCall(uri, params, cb) {
+    var bridge = new PalmServiceBridge();
+    bridge.onservicecallback = function (msg) {
+      try { if (cb) cb(JSON.parse(msg)); } catch (e) {}
+    };
+    bridge.call(uri, JSON.stringify(params || {}));
+    return bridge;
+  }
+
+  // LG: a TV pergunta antes de ligar a proteção de tela; respondemos "não"
+  // enquanto o player estiver aberto.
+  function setupWebosScreenSaver() {
+    if (webosSaverBridge || typeof PalmServiceBridge === 'undefined') return;
+    try {
+      webosSaverBridge = lunaCall('luna://com.webos.service.tvpower/power/registerScreenSaverRequest',
+        { subscribe: true, clientName: APP_ID }, function (res) {
+          if (!res || res.state !== 'Active') return;
+          lunaCall('luna://com.webos.service.tvpower/power/responseScreenSaverRequest',
+            { clientName: APP_ID, ack: !keepAwake, timestamp: res.timestamp });
+        });
+    } catch (e) { webosSaverBridge = null; }
+  }
+
+  function setKeepAwake(on) {
+    keepAwake = on;
+    // Samsung (Tizen)
+    try {
+      if (window.webapis && webapis.appcommon) {
+        var st = webapis.appcommon.AppCommonScreenSaverState;
+        webapis.appcommon.setScreenSaver(on ? st.SCREEN_SAVER_OFF : st.SCREEN_SAVER_ON);
+      }
+    } catch (e) {}
+    // LG (webOS)
+    if (on) setupWebosScreenSaver();
+  }
+
   function exitApp() {
     try { if (window.tizen) { tizen.application.getCurrentApplication().exit(); return; } } catch (e) {}
     try { if (window.webOS && webOS.platformBack) { webOS.platformBack(); return; } } catch (e) {}
@@ -492,10 +533,12 @@
     state.playIndex = i;
     state.fmtIndex = 0;
     show('player');
+    setKeepAwake(true);
     playCurrent();
   }
 
   function closePlayer() {
+    setKeepAwake(false);
     clearTimeout(overlayTimer);
     clearTimeout(epgTimer);
     video.pause();

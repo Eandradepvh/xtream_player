@@ -13,6 +13,8 @@ dependencies:
   shared_preferences: ^2.2.0
   # Player nativo do Android (ExoPlayer): decodificação por hardware da TV
   video_player: ^2.10.0
+  # Mantém a tela ligada enquanto o player está aberto
+  wakelock_plus: ^1.3.0
 
 dev_dependencies:
   flutter_test:
