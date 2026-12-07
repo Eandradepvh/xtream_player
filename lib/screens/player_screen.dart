@@ -44,7 +44,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   // Vigia: se a imagem parar (fim do loop do canal, queda de conexão),
   // reconecta sozinho em vez de ficar na tela preta.
   Timer? _watchdog;
-  Duration _lastPos = Duration.zero;
+  int _playingSecs = 0;
   int _stalledSecs = 0;
   int _retries = 0;
   bool _reconnectPending = false;
@@ -85,7 +85,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _reconnectPending = false;
     _stalledSecs = 0;
     _started = false;
-    _lastPos = Duration.zero;
+    _playingSecs = 0;
     if (!reconnect) {
       _retries = 0;
       _fmtIndex = 0;
@@ -132,8 +132,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   bool _tryReconnect() {
     if (_reconnectPending) return true; // já agendado
     // Se o formato atual não abriu nenhuma vez, tenta o próximo (m3u8 -> ts).
-    final v = _vc?.value;
-    final neverPlayed = v == null || v.position == Duration.zero;
+    final neverPlayed = !_started;
     if (neverPlayed && _fmtIndex < widget.api.outputFormats.length - 1) {
       _fmtIndex++;
       _reconnectPending = true;
@@ -158,20 +157,25 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   void _checkStall() {
     final v = _vc?.value;
-    if (v == null || !v.isInitialized || _error != null) return;
-    final pos = v.position;
-    // Obs.: em HLS ao vivo a "duração" é só a janela de poucos segundos que o
-    // servidor guarda, então não dá para usar posição >= duração como "fim".
-    if (pos != _lastPos) {
-      if (_lastPos != Duration.zero || pos > const Duration(seconds: 1)) {
-        _started = true;
-      }
+    if (v == null || _error != null) return;
+    // Em HLS ao vivo a posição do player é relativa ao trecho atual e quase
+    // não muda; por isso olhamos o estado: tocando de fato ou preso carregando.
+    final healthy =
+        v.isInitialized && v.isPlaying && !v.isBuffering && !v.hasError;
+    if (healthy) {
+      _started = true;
       _stalledSecs = 0;
-      if (pos > _lastPos + const Duration(seconds: 1)) _retries = 0;
-    } else {
-      _stalledSecs += _checkEvery.inSeconds;
+      _playingSecs += _checkEvery.inSeconds;
+      if (_playingSecs >= 20) _retries = 0; // estável de novo
+      return;
     }
-    _lastPos = pos;
+    _playingSecs = 0;
+    _stalledSecs += _checkEvery.inSeconds;
+    // Parou sem estar carregando (stream "terminou", ex.: recomeço do loop):
+    // o app nunca pausa sozinho, então reconecta já.
+    if (_started && v.isInitialized && !v.isPlaying && !v.isBuffering) {
+      _stalledSecs = _stallLimitSecs;
+    }
     // Antes de a imagem começar, dá mais tempo (servidor lento para abrir).
     final limit = _started ? _stallLimitSecs : _startLimitSecs;
     if (_stalledSecs >= limit) {
@@ -183,12 +187,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
 
+
   void _onVideoChanged() {
     final v = _vc?.value;
     if (v == null || !mounted) return;
     if (v.hasError && _error != v.errorDescription) {
       if (_tryReconnect()) return;
       setState(() => _error = v.errorDescription ?? 'Erro de reprodução');
+    } else if (_error != null && !v.hasError && v.isPlaying && !v.isBuffering) {
+      // O vídeo voltou a tocar: some com a mensagem de erro.
+      setState(() => _error = null);
     } else {
       setState(() {}); // atualiza indicador de carregamento
     }
