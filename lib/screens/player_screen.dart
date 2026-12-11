@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -56,6 +57,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
   bool _started = false;
   static const _maxRetries = 5;
 
+  // Marca d'água anti-pirataria: usuário + hora sobre o vídeo, mudando de posição.
+  Timer? _wmTimer;
+  String _wmText = '';
+  Alignment _wmAlign = const Alignment(-0.9, -0.9);
+  int _wmTick = 0;
+  final _rnd = Random();
+
   Channel get _channel => widget.channels[_index];
 
   @override
@@ -70,12 +78,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
     ]);
     _play();
     _watchdog = Timer.periodic(_checkEvery, (_) => _checkStall());
+    _updateWatermark();
+    _wmTimer = Timer.periodic(const Duration(seconds: 1), (_) => _updateWatermark());
   }
 
   @override
   void dispose() {
     WakelockPlus.disable();
     _watchdog?.cancel();
+    _wmTimer?.cancel();
     _hideTimer?.cancel();
     _vc?.removeListener(_onVideoChanged);
     _vc?.dispose();
@@ -292,7 +303,38 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 duration: const Duration(milliseconds: 250),
                 child: IgnorePointer(ignoring: !_overlay, child: _infoOverlay()),
               ),
+              // marca d'água sempre visível, independente do overlay de informações
+              Positioned.fill(child: _watermark()),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _updateWatermark() {
+    final n = DateTime.now();
+    String two(int x) => x.toString().padLeft(2, '0');
+    final t = '${two(n.hour)}:${two(n.minute)}:${two(n.second)}';
+    _wmTick++;
+    if (_wmTick % 20 == 1) {
+      // reposiciona a cada ~20s para dificultar o corte
+      _wmAlign = Alignment(_rnd.nextDouble() * 1.7 - 0.85, _rnd.nextDouble() * 1.7 - 0.85);
+    }
+    if (mounted) setState(() => _wmText = '${widget.api.account.username} · $t');
+  }
+
+  Widget _watermark() {
+    return IgnorePointer(
+      child: Align(
+        alignment: _wmAlign,
+        child: Text(
+          _wmText,
+          style: TextStyle(
+            color: Colors.white.withOpacity(0.38),
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            shadows: const [Shadow(color: Colors.black87, blurRadius: 3, offset: Offset(0, 1))],
           ),
         ),
       ),
