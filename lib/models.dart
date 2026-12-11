@@ -54,6 +54,10 @@ class Channel {
   final String categoryId;
   final String epgChannelId;
 
+  /// true = canal com gravação (NVR) ligada. Usado para mostrar a marca
+  /// d'água só nesses canais.
+  final bool record;
+
   const Channel({
     required this.streamId,
     required this.number,
@@ -61,6 +65,7 @@ class Channel {
     required this.icon,
     required this.categoryId,
     required this.epgChannelId,
+    this.record = false,
   });
 
   static Channel? tryParse(Map<String, dynamic> j) {
@@ -73,6 +78,58 @@ class Channel {
       icon: '${j['stream_icon'] ?? ''}'.trim(),
       categoryId: '${j['category_id'] ?? ''}',
       epgChannelId: '${j['epg_channel_id'] ?? ''}',
+      record: '${j['record'] ?? 0}' == '1',
+    );
+  }
+}
+
+/// Uma câmera/canal que possui gravações (entregue pela API como "série" rec).
+class RecCamera {
+  final int seriesId;
+  final String name;
+  final String icon;
+
+  const RecCamera({required this.seriesId, required this.name, required this.icon});
+
+  static RecCamera? tryParse(Map<String, dynamic> j) {
+    final id = int.tryParse('${j['series_id']}');
+    if (id == null) return null;
+    return RecCamera(
+      seriesId: id,
+      name: '${j['name'] ?? 'Câmera $id'}'.trim(),
+      icon: '${j['cover'] ?? ''}'.trim(),
+    );
+  }
+}
+
+/// Um bloco gravado (entregue pela API como "episódio" de uma série rec).
+class Recording {
+  final int episodeId;
+  final String title; // ex.: "14:00–14:30"
+  final String day; // ex.: "11/12/2026"
+  final int durationSecs;
+  final String ext; // normalmente "mp4"
+
+  const Recording({
+    required this.episodeId,
+    required this.title,
+    required this.day,
+    required this.durationSecs,
+    required this.ext,
+  });
+
+  static Recording? tryParse(Map<String, dynamic> j) {
+    final id = int.tryParse('${j['id']}');
+    if (id == null) return null;
+    final info = (j['info'] is Map) ? Map<String, dynamic>.from(j['info'] as Map) : const {};
+    final plot = '${info['plot'] ?? ''}'.trim(); // "DD/MM/AAAA HH:MM"
+    final day = plot.contains(' ') ? plot.split(' ').first : plot;
+    return Recording(
+      episodeId: id,
+      title: '${j['title'] ?? ''}'.trim(),
+      day: day,
+      durationSecs: int.tryParse('${info['duration_secs'] ?? 0}') ?? 0,
+      ext: '${j['container_extension'] ?? 'mp4'}'.trim(),
     );
   }
 }

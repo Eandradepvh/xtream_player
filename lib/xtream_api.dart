@@ -148,4 +148,39 @@ class XtreamApi {
     final p = Uri.encodeComponent(account.password);
     return '${account.server}/live/$u/$p/${c.streamId}.${format ?? outputFormat}';
   }
+
+  /// Câmeras/canais que têm gravações (categoria "rec" nas séries).
+  Future<List<RecCamera>> getRecCameras() async {
+    final data = await _get({'action': 'get_series', 'category_id': 'rec'});
+    if (data is! List) return [];
+    return data
+        .whereType<Map>()
+        .where((e) => '${e['category_id'] ?? ''}' == 'rec')
+        .map((e) => RecCamera.tryParse(Map<String, dynamic>.from(e)))
+        .whereType<RecCamera>()
+        .toList();
+  }
+
+  /// Blocos gravados de uma câmera, do mais recente para o mais antigo.
+  Future<List<Recording>> getRecordings(int seriesId) async {
+    final data = await _get({'action': 'get_series_info', 'series_id': '$seriesId'});
+    if (data is! Map || data['episodes'] is! Map) return [];
+    final out = <Recording>[];
+    (data['episodes'] as Map).forEach((_, arr) {
+      if (arr is List) {
+        for (final e in arr.whereType<Map>()) {
+          final r = Recording.tryParse(Map<String, dynamic>.from(e));
+          if (r != null) out.add(r);
+        }
+      }
+    });
+    out.sort((a, b) => b.episodeId.compareTo(a.episodeId)); // id cresce com o tempo
+    return out;
+  }
+
+  String recordingUrl(Recording r) {
+    final u = Uri.encodeComponent(account.username);
+    final p = Uri.encodeComponent(account.password);
+    return '${account.server}/series/$u/$p/${r.episodeId}.${r.ext}';
+  }
 }

@@ -303,8 +303,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 duration: const Duration(milliseconds: 250),
                 child: IgnorePointer(ignoring: !_overlay, child: _infoOverlay()),
               ),
-              // marca d'água sempre visível, independente do overlay de informações
-              Positioned.fill(child: _watermark()),
+              // marca d'água só em canais com gravação (NVR) ligada
+              if (_channel.record) Positioned.fill(child: _watermark()),
             ],
           ),
         ),

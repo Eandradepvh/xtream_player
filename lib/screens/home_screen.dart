@@ -5,6 +5,7 @@ import '../storage.dart';
 import '../widgets/channel_list.dart';
 import '../xtream_api.dart';
 import 'login_screen.dart';
+import 'recordings_screen.dart';
 
 /// Tela principal: categorias de TV ao vivo + lista de canais.
 /// Em telas largas (TV, tablet, celular deitado) mostra os dois painéis lado a lado.
@@ -107,6 +108,13 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text('TV ao vivo'),
         actions: [
+          IconButton(
+            tooltip: 'Gravações',
+            icon: const Icon(Icons.video_library_outlined),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => RecordingsScreen(api: _api),
+            )),
+          ),
           IconButton(
             tooltip: 'Atualizar',
             icon: const Icon(Icons.refresh),
